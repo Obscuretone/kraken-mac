@@ -6,6 +6,21 @@
 
 This is the native Apple Silicon desktop client. It can run providers locally or open a workspace on a paired owner. The `engine` submodule points to the matching `kraken-server` commit. Keep it there for the tagged release.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.png">
+  <img src="docs/screenshots/chat-light.png" alt="Kraken for Mac showing a sample Codex chat, the TypeScript fix for archived notes and the command to test it.">
+</picture>
+
+<details>
+<summary>See the sample search fix in Git Changes</summary>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/git-dark.png">
+  <img src="docs/screenshots/git-light.png" alt="Kraken’s split Git view comparing the original search function with the change that filters out archived notes.">
+</picture>
+
+</details>
+
 ## Build and pair
 
 Use macOS 15+, Xcode command line tools, a current Rust toolchain, Python 3.11+ and OpenSSL. Follow the [four-repository build](https://github.com/Obscuretone/kraken-server/tree/v0.1.0-alpha.2) or unpack the combined source asset. From the folder containing the four projects, run these commands.
