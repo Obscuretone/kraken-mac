@@ -4272,8 +4272,8 @@ define_class!(
                 if state.connected || state.waiting || state.owner_reconnecting {
                     return;
                 }
-                let Some(tunnel) = &state.owner_link else { return };
-                state.owner_reconnecting = tunnel.reconnect(move |result| {
+                let Some(link) = &state.owner_link else { return };
+                state.owner_reconnecting = link.reconnect(move |result| {
                     DispatchQueue::main().exec_async(move || {
                         let mtm = MainThreadMarker::new().expect("main dispatch queue");
                         if let Some(controller) = target.get(mtm).load() {
@@ -6158,7 +6158,7 @@ impl Controller {
             let snapshot = if fixture_waiting || state.snapshot_image_preview.is_some()
                 || owner_reconnect_fixture(state)
                 || offline_composer_fixture(state)
-                || ssh_terminal_fixture(state)
+                || paired_terminal_fixture(state)
                 || state.snapshot_handoff
                 || hosted_pause_waiting
                 || hosted_wakeup_waiting
@@ -6256,12 +6256,12 @@ impl Controller {
                 return;
             }
             #[cfg(debug_assertions)]
-            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("ssh-transfer") {
+            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("paired-transfer") {
                 window_workspace_transfer::verify(self, &path);
                 return;
             }
             #[cfg(debug_assertions)]
-            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("ssh-chat-takeover")
+            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("paired-chat-takeover")
                 && self.ivars().0.borrow().as_ref().is_some_and(|state| state.demo)
             {
                 window_chat_takeover::verify(self, path);
@@ -6278,8 +6278,8 @@ impl Controller {
                 return;
             }
             #[cfg(debug_assertions)]
-            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("ssh-git-review") {
-                self.update(|state| state.verify_ssh_git_snapshot(&path));
+            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("paired-git-review") {
+                self.update(|state| state.verify_paired_git_snapshot(&path));
             }
             #[cfg(debug_assertions)]
             if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("run-location")
@@ -6303,7 +6303,7 @@ impl Controller {
                 return;
             }
             #[cfg(debug_assertions)]
-            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("ssh-picker")
+            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("paired-picker")
                 && self.ivars().0.borrow().as_ref().is_some_and(|state| state.demo)
             {
                 window_remote_projects::verify_picker(self, &path);
@@ -6471,7 +6471,7 @@ impl Controller {
         {
             self.capture_owner_reconnect_fixture();
             self.capture_offline_composer_fixture();
-            self.capture_ssh_terminal_fixture();
+            self.capture_paired_terminal_fixture();
         }
     }
 
@@ -6522,10 +6522,10 @@ impl Controller {
     }
 
     #[cfg(debug_assertions)]
-    fn capture_ssh_terminal_fixture(&self) {
+    fn capture_paired_terminal_fixture(&self) {
         let (path, button, panel) = {
             let ivars = self.ivars().0.borrow();
-            let Some(state) = ivars.as_ref().filter(|state| ssh_terminal_fixture(state)) else { return };
+            let Some(state) = ivars.as_ref().filter(|state| paired_terminal_fixture(state)) else { return };
             if state.shells.is_empty() && !state.connected {
                 return;
             }
@@ -6556,9 +6556,9 @@ impl Controller {
         let content = window.contentView().expect("terminal content");
         let chrome = unsafe { content.superview() }.unwrap_or(content);
         if !path.exists() && text.contains("REMOTE-OWNER-PTY-MARKER") {
-            assert!(window.title().to_string().starts_with("Remote Terminal · fixture-ssh · "));
+            assert!(window.title().to_string().starts_with("Remote Terminal · fixture-owner · "));
             assert!(capture_view(&chrome, &path));
-            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("ssh-terminal-quit") {
+            if std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref() == Ok("paired-terminal-quit") {
                 NSApplication::sharedApplication(self.mtm()).terminate(None);
             }
         } else if path.exists() && closed {
@@ -6711,9 +6711,9 @@ impl Controller {
             assert_eq!(input.string().to_string(), "Typed while disconnected.\nStill in the draft.");
             input.scrollRangeToVisible(NSRange::new(0, 0));
             assert!(capture(&window, &path));
-            if fixture.as_deref() == Ok("ssh-disconnect") {
+            if fixture.as_deref() == Ok("paired-disconnect") {
                 NSApplication::sharedApplication(self.mtm()).terminate(None);
-            } else if fixture.as_deref() == Ok("ssh-reconnect") {
+            } else if fixture.as_deref() == Ok("paired-reconnect") {
                 self.update(|state| {
                     assert_eq!(state.chat.thread.as_deref(), Some("fixture-thread"));
                     assert!(state.views.terminal_button.isEnabled() && !state.views.terminal_button.isHidden());
@@ -6726,12 +6726,12 @@ impl Controller {
             assert!(capture(&window, &path.with_extension("reconnected.png")));
             self.update(|state| {
                 state.snapshot = None;
-                if fixture.as_deref() == Ok("ssh-reconnect") {
+                if fixture.as_deref() == Ok("paired-reconnect") {
                     assert_eq!(state.active_thread.as_deref(), Some("fixture-thread"));
                     assert_eq!(state.views.terminal_button.title().to_string(), "Terminal");
                 }
             });
-            if fixture.as_deref() == Ok("ssh-reconnect") {
+            if fixture.as_deref() == Ok("paired-reconnect") {
                 let button = MainThreadBound::new(send, self.mtm());
                 let delay = dispatch2::DispatchTime::try_from(std::time::Duration::from_millis(1500)).unwrap();
                 DispatchQueue::main().after(delay, move || {
@@ -9284,14 +9284,14 @@ fn offline_composer_fixture(state: &State) -> bool {
     cfg!(debug_assertions) && state.demo && state.snapshot.is_some()
         && state.engine.as_ref().and_then(Engine::owner_workspace).is_some()
         && matches!(std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref(),
-            Ok("owner-offline-composer" | "ssh-disconnect" | "ssh-reconnect"))
+            Ok("owner-offline-composer" | "paired-disconnect" | "paired-reconnect"))
 }
 
-fn ssh_terminal_fixture(state: &State) -> bool {
+fn paired_terminal_fixture(state: &State) -> bool {
     cfg!(debug_assertions) && state.demo && state.snapshot.is_some()
         && state.projects.remote_host().is_some()
         && matches!(std::env::var("CODEX_CLIENT_SNAPSHOT_VIEW").as_deref(),
-            Ok("ssh-terminal" | "ssh-terminal-quit"))
+            Ok("paired-terminal" | "paired-terminal-quit"))
 }
 
 fn local_ollama_snapshot_waiting(state: &mut State) -> bool {
@@ -9693,8 +9693,8 @@ fn open_installation(
         #[cfg(debug_assertions)]
         if kind == "cloud-inventory" {
             let host = projects.remote_host().expect("managed Remote fixture");
-            let tunnel = owner_link.as_ref().expect("managed Remote fixture tunnel");
-            window_managed_jobs::capture_inventory(mtm, projects.current(), host, tunnel.socket(), path);
+            let link = owner_link.as_ref().expect("managed Remote fixture link");
+            window_managed_jobs::capture_inventory(mtm, projects.current(), host, link.socket(), path);
             engine.stop();
             return;
         }
@@ -10523,7 +10523,7 @@ fn open_installation(
         });
     let owner_window = engine.owner_workspace().is_some();
     let persistent_owner_fixture = cfg!(debug_assertions) && owner_window && demo && snapshot.is_some()
-        && matches!(fixture_view.as_str(), "owner-reconnect" | "owner-reconnect-approve" | "ssh-chat-takeover");
+        && matches!(fixture_view.as_str(), "owner-reconnect" | "owner-reconnect-approve" | "paired-chat-takeover");
     let all_project_chats_fixture = cfg!(debug_assertions) && !owner_window && demo && snapshot.is_some()
         && fixture_view == "all-project-chats";
     let execution_move_fixture = cfg!(debug_assertions) && demo && fixture_view == "execution-move-window";
@@ -10559,7 +10559,7 @@ fn open_installation(
             matches!(
                 value.as_str(),
                 "git-review"
-                    | "ssh-git-review"
+                    | "paired-git-review"
                     | "git-split"
                     | "git-staged"
                     | "git-commit"

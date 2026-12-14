@@ -66,7 +66,7 @@ fn source_for(state: &State) -> Source {
         socket: state
             .owner_link
             .as_ref()
-            .map(|tunnel| tunnel.socket().to_path_buf()),
+            .map(|link| link.socket().to_path_buf()),
     }
 }
 
@@ -146,11 +146,11 @@ fn transfer(
         host,
         socket,
     } = source;
-    let tunnel = kraken::owner_link::Link::connect(&destination.config, destination.copied_workspace())?;
-    if tunnel.installation_id() != destination.installation_id {
+    let link = kraken::owner_link::Link::connect(&destination.config, destination.copied_workspace())?;
+    if link.installation_id() != destination.installation_id {
         return Err(io::Error::other("The pairing file now points to another installation."));
     }
-    let dest_epoch = epoch(tunnel.socket(), &destination.workspace)?;
+    let dest_epoch = epoch(link.socket(), &destination.workspace)?;
     let remote_epoch = socket
         .as_ref()
         .map(|socket| epoch(socket, &workspace))
@@ -164,7 +164,7 @@ fn transfer(
             engine,
         });
     let receiver = Owner {
-        socket: tunnel.socket(),
+        socket: link.socket(),
         workspace: &destination.workspace,
         engine: &dest_epoch,
     };

@@ -104,7 +104,7 @@ fn start_review(
         else {
             return;
         };
-        let (Some(host), Some(tunnel), Some(tabs)) = (
+        let (Some(host), Some(link), Some(tabs)) = (
             state.projects.remote_host(),
             &state.owner_link,
             &state.chats_file,
@@ -114,7 +114,7 @@ fn start_review(
         (Source {
             host: host.to_owned(),
             workspace: state.projects.current().to_owned(),
-            socket: tunnel.socket().to_owned(),
+            socket: link.socket().to_owned(),
             journal: journal_path(tabs),
         }, state.chat.id)
     };

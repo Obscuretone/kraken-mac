@@ -114,7 +114,7 @@ fn apply(owner: &Owner, engine: &str, key: &str, id: String) -> io::Result<Strin
 }
 
 fn unexpected() -> io::Error {
-    io::Error::other("The SSH owner returned an unexpected edit response.")
+    io::Error::other("The paired workspace owner returned an unexpected edit response.")
 }
 
 fn choose_path(mtm: MainThreadMarker, location: &str) -> Option<String> {

@@ -742,10 +742,10 @@ impl GitReviewWindow {
 
 impl State {
     #[cfg(debug_assertions)]
-    pub(super) fn verify_ssh_git_snapshot(&self, screenshot: &Path) {
+    pub(super) fn verify_paired_git_snapshot(&self, screenshot: &Path) {
         assert!(self.demo);
         let review = self.git_review.as_ref().expect("remote Git review window");
-        assert!(review.window.title().to_string().contains("fixture-ssh"));
+        assert!(review.window.title().to_string().contains("fixture-owner"));
         assert!(review.source.contains("REMOTE-OWNER-GIT-DIFF"));
         assert!(!review.source.contains("LOCAL-MAC-GIT-DIFF"));
         assert!(review.reviewed.is_some() && review.update_index.isEnabled());
