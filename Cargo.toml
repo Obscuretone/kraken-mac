@@ -1,0 +1,44 @@
+[package]
+name = "kraken-mac"
+version = "0.1.0"
+edition = "2024"
+publish = false
+default-run = "kraken"
+
+[features]
+default = ["desktop"]
+desktop = ["kraken/desktop", "dep:block2", "dep:dispatch2", "dep:objc2", "dep:objc2-app-kit", "dep:objc2-core-foundation", "dep:objc2-core-graphics", "dep:objc2-foundation", "dep:vt100"]
+
+[[bin]]
+name = "kraken"
+path = "src/main.rs"
+required-features = ["desktop"]
+
+[dependencies]
+kraken = { path = "engine", default-features = false }
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.10"
+url = { version = "2.5.9", features = ["serde"] }
+jiff = { version = "1.1", default-features = false, features = ["std", "tzdb-bundle-always"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+vt100 = { version = "0.18.1", optional = true }
+block2 = { version = "0.6", default-features = false, features = ["alloc"], optional = true }
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "objc2"], optional = true }
+objc2 = { version = "0.6", optional = true }
+objc2-app-kit = { version = "0.3", optional = true }
+objc2-core-foundation = { version = "0.3", default-features = false, optional = true }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["CGEvent", "CGImage"], optional = true }
+objc2-foundation = { version = "0.3", optional = true }
+
+[profile.dev]
+debug = 0
+strip = "none"
+
+[profile.release]
+strip = true
+
+[patch.crates-io]
+syntect = { path = "engine/vendor/syntect" }
